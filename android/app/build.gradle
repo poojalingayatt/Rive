@@ -107,6 +107,24 @@ android {
     }
 }
 
+def dogRiveAssetFile = file("$projectDir/src/main/assets/dog.riv")
+def dogRiveRawDir = file("$projectDir/src/main/res/raw")
+
+tasks.register("syncDogRiveToRaw", Copy) {
+    from(dogRiveAssetFile)
+    into(dogRiveRawDir)
+    rename { "dog.riv" }
+
+    doFirst {
+        if (!dogRiveAssetFile.exists()) {
+            throw new GradleException("Missing required Rive file: ${dogRiveAssetFile}")
+        }
+        dogRiveRawDir.mkdirs()
+    }
+}
+
+preBuild.dependsOn("syncDogRiveToRaw")
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")

@@ -1,44 +1,69 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, {useCallback, useState} from 'react';
+import {SafeAreaView, StyleSheet, Text, View} from 'react-native';
+import Rive, {Alignment, Fit, RNRiveError, RNRiveErrorType} from 'rive-react-native';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+const RIVE_RESOURCE_NAME = 'dog';
+const STATE_MACHINE_NAME = 'State Machine 1';
+const FALLBACK_ANIMATION_NAME = 'IDLE_strength_50';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+const STATE_MACHINE_FALLBACK_ERRORS: ReadonlySet<RNRiveErrorType> = new Set([
+  RNRiveErrorType.IncorrectStateMachineName,
+  RNRiveErrorType.IncorrectStateMachineInput,
+]);
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+const App: React.FC = () => {
+  const [useStateMachine, setUseStateMachine] = useState(true);
+
+  const handlePlay = useCallback((animationName: string, isStateMachine: boolean) => {
+    console.log('[Rive] onPlay', {animationName, isStateMachine});
+  }, []);
+
+  const handleStateChanged = useCallback((stateMachineName: string, stateName: string) => {
+    console.log('[Rive] onStateChanged', {stateMachineName, stateName});
+  }, []);
+
+  const handleError = useCallback(
+    (error: RNRiveError) => {
+      console.error('[Rive] onError', {type: error.type, message: error.message});
+
+      if (useStateMachine && STATE_MACHINE_FALLBACK_ERRORS.has(error.type)) {
+        console.warn(
+          '[Rive] State machine failed. Falling back to autoplay animation:',
+          FALLBACK_ANIMATION_NAME
+        );
+        setUseStateMachine(false);
+      }
+    },
+    [useStateMachine]
   );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
 
   return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
+    <SafeAreaView style={styles.safeArea}>
+      <Rive
+        resourceName={RIVE_RESOURCE_NAME}
+        autoplay
+        fit={Fit.Cover}
+        alignment={Alignment.Center}
+        stateMachineName={useStateMachine ? STATE_MACHINE_NAME : undefined}
+        animationName={useStateMachine ? undefined : FALLBACK_ANIMATION_NAME}
+        onPlay={handlePlay}
+        onStateChanged={handleStateChanged}
+        onError={handleError}
+        style={styles.fullScreenRive}
       />
-    </View>
+    </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  fullScreenRive: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
   },
 });
 
